@@ -1,0 +1,3 @@
+# 统一 LF 换行：在 Windows 上编辑提交后，VPS 上运行也不会报 $'\r': command not found
+* text=auto eol=lf
+*.sh text eol=lf

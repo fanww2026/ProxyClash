@@ -1,0 +1,15 @@
+# ===== 私密内容：只放在 local/ 目录，永远不提交 =====
+# local/ 下只有 README.md 进仓库，其余（节点信息、生成的配置）全部忽略
+/local/*
+!/local/README.md
+
+# 兜底：即使放错位置，这些文件也不会被提交
+xray-client-info*.txt
+config-*.yaml
+*.local.yaml
+*.pem
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+.vscode/
