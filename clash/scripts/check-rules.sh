@@ -11,8 +11,12 @@
 #     （REFRESH=1 强制更新；国内下载失败时先设置代理，比如
 #      export https_proxy=http://127.0.0.1:7897   # 端口以客户端设置为准）
 # 只模拟按域名和 IPv4 的匹配；需要解析 IP 的规则（cn_ip）会提示，而不会真的去解析。
+# 依赖：bash 4+、awk（gawk / mawk / BusyBox 都可以）、curl、find、mktemp。
 # =============================================================================
 set -euo pipefail
+
+# 用到关联数组等 bash 4 的功能：Linux、Git Bash 自带的都满足；macOS 自带的 bash 3.2 不行（brew install bash）
+((BASH_VERSINFO[0] >= 4)) || { echo "错误：需要 bash 4 或更新版本（当前 $BASH_VERSION）" >&2; exit 1; }
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 template=$root/clash/config.template.yaml
@@ -120,10 +124,10 @@ match_provider() {  # $1=kind $2=文件 $3=查询文件
   awk -v kind="$1" '
     function isip(s) { return s ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ }
     function ipn(s,   a) { split(s, a, "."); return ((a[1] * 256 + a[2]) * 256 + a[3]) * 256 + a[4] }
-    function incidr(ip, cidr,   p, bits, blk) {
+    function incidr(ip, cidr,   p, bits, blk, k) {
       if (cidr ~ /:/) return 0
       split(cidr, p, "/"); bits = (p[2] == "" ? 32 : p[2] + 0)
-      blk = 2 ^ (32 - bits)
+      blk = 1; for (k = bits; k < 32; k++) blk *= 2
       return int(ipn(ip) / blk) == int(ipn(p[1]) / blk)
     }
     FNR == NR { q[++n] = $0; next }
