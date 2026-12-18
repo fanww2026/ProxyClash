@@ -3,7 +3,7 @@
 > 整理日期：2026-12-16
 > 状态：规则迁移已完成（2026-12-18，结果见 4.5），待桌面端、手机端实测（第 7 节）
 > 2026-12-17 更新：规则不另建 `clash-rules` 仓库，放在 `fanww2026/ProxyClash` 的 `clash/` 目录。下文链接已按此修改。
-> 2026-12-18 更新：建立 `main` 分支；641 条内联规则迁移为 rule-providers，自己维护的只剩 61 条；`config.template.yaml` 已改成 3.4 的写法。和最初方案不同的地方：券商、银行规则排到个人直连/代理之前，券商、银行组默认走代理（见 3.5、3.6）。
+> 2026-12-18 更新：建立 `main` 分支；641 条内联规则迁移为 rule-providers，自己维护的只剩 63 条；`config.template.yaml` 已改成 3.4 的写法。和最初方案不同的地方：券商、银行规则排到个人直连/代理之前（见 3.5）；只有一个节点，不再按服务分策略组，券商走代理、银行直连（见 3.6）；增加 `geolocation-!cn`，境外网站按域名直接走代理（见 3.2、6.2）。
 > 适用：mihomo（Clash Meta）内核；桌面端和 iOS 端都使用 Clash 系客户端
 
 ---
@@ -124,16 +124,17 @@ ProxyClash/
 |---|---|---|---|
 | 局域网域名 | MetaCubeX `geosite/private` | mrs | 社区维护 |
 | 局域网、私有 IP | MetaCubeX `geoip/private` | mrs | 替代原配置的 10 条私有地址 IP-CIDR |
-| AI 服务 | MetaCubeX `geosite/category-ai-!cn` | mrs | 替代现有的 openai、claude 等手写规则 |
+| AI 服务 | MetaCubeX `geosite/category-ai-!cn` | mrs | 替代现有的 openai、claude 等手写规则；排在 cn 前（kimi.ai、qwen.ai 等国际版也在 geosite/cn 里） |
 | Google | MetaCubeX `geosite/google` | mrs | 替代 google、youtube 等关键词规则 |
 | Telegram | MetaCubeX `geoip/telegram` | mrs | 替代手写的 Telegram IP 段 |
 | 国内域名、IP | MetaCubeX `geosite/cn`、`geoip/cn` | mrs | 替代大部分国内 DIRECT 列表 |
-| 券商 | forecho `Broker.yaml` | yaml（classical） | vendor 复制 |
-| 银行 | forecho `Bank.yaml` | yaml（classical） | vendor 复制 |
+| 境外网站 | MetaCubeX `geosite/geolocation-!cn` | mrs | x.com、YouTube、GitHub、Reddit 等；排在 cn 后、cn_ip 前 |
+| 券商 | forecho `Broker.yaml` | yaml（classical） | vendor 复制，走代理 |
+| 银行 | forecho `Bank.yaml` | yaml（classical） | vendor 复制，直连 |
 | 个人差异 | 自己仓库 `rules/*.yaml` | yaml（classical） | 自己维护 |
 
 > 注意：MetaCubeX 的具体文件名以 [meta 分支](https://github.com/MetaCubeX/meta-rules-dat/tree/meta) 中实际存在的为准。
-> 2026-12-18 已核对：上表 7 个 `.mrs` 文件都存在。每个文件旁边还有同名的 `.list`（纯文本），想查某个域名在不在规则集里，看 `.list` 最方便。
+> 2026-12-18 已核对：上表 8 个 `.mrs` 文件都存在。每个文件旁边还有同名的 `.list`（纯文本），想查某个域名在不在规则集里，看 `.list` 最方便。
 
 可选的其他社区来源（用来补充冷门服务）：
 
@@ -162,23 +163,15 @@ payload:
 以仓库中的 [`config.template.yaml`](config.template.yaml) 为准。DNS 部分沿用原配置，只把 `geosite:` 改成 `rule-set:`（见 6.3）；`proxies:` 是 NODES 占位段。策略组、规则集和规则如下：
 
 ```yaml
+# 只有一个节点，规则里直接写 Proxy 或 DIRECT，不再按服务分组
+# 保留这一个 Proxy 组：rules、DNS 的 #Proxy、规则集下载都引用它；以后加节点只改这里
 proxy-groups:
   - name: Proxy
     type: select
+    url: https://connectivitycheck.gstatic.com/generate_204
+    expected-status: "204"
     proxies:
       - Tokyo-VLESS
-  # AI 服务（ChatGPT、Claude、Gemini 等）：可以单独换节点
-  - name: AI
-    type: select
-    proxies: [Proxy, DIRECT]
-  # 券商、银行：默认走代理，和迁移前一致（原配置中这些域名大多落到 MATCH,Proxy）
-  # 券商和银行会检查登录 IP，选定后尽量不要来回切换（见 PLAN 3.6）
-  - name: Broker
-    type: select
-    proxies: [Proxy, DIRECT]
-  - name: Bank
-    type: select
-    proxies: [Proxy, DIRECT]
 
 # 锚点：mihomo 会忽略不认识的顶层字段
 # 省略 path 时，mihomo 用 URL 的 MD5 作为本地缓存文件名
@@ -196,6 +189,7 @@ rule-providers:
   google:      {<<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs"}
   telegram_ip: {<<: *ip,     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs"}
   cn:          {<<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"}
+  not_cn:      {<<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs"}
   cn_ip:       {<<: *ip,     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"}
 
   # —— 券商、银行（vendor/ 原样复制自 forecho/broker-rules）——
@@ -215,14 +209,15 @@ rules:
   - RULE-SET,private_ip,DIRECT,no-resolve
   - RULE-SET,my_reject,REJECT
   - RULE-SET,my_override,Proxy                   # 个人例外，排在所有上游、社区规则之前
-  - RULE-SET,Broker,Broker
-  - RULE-SET,Bank,Bank
+  - RULE-SET,Broker,Proxy                        # 券商走代理
+  - RULE-SET,Bank,DIRECT                         # 银行直连
   - RULE-SET,my_direct,DIRECT
   - RULE-SET,my_proxy,Proxy
-  - RULE-SET,ai,AI
+  - RULE-SET,ai,Proxy                            # 排在 cn 前：kimi.ai、qwen.ai 等国际版也在 geosite/cn 里
   - RULE-SET,google,Proxy
   - RULE-SET,telegram_ip,Proxy,no-resolve
   - RULE-SET,cn,DIRECT
+  - RULE-SET,not_cn,Proxy                        # 境外网站（x.com、YouTube、GitHub 等）按域名直接走代理，省一次 DNS
   - RULE-SET,cn_ip,DIRECT                        # 故意不加 no-resolve：兜住 geosite 没收录的国内网站
   - MATCH,Proxy
 ```
@@ -237,16 +232,19 @@ rules:
 2. 局域网、私有地址直连。
 3. **个人例外（override）** 放在所有社区或上游规则之前，才能覆盖它们。
 4. 具体服务（券商、银行、AI、Google、Telegram）放在宽泛规则之前。券商、银行还排在个人的 `my_direct`、`my_proxy` 前面：这两个文件里是 `apple.com`、`microsoft.com` 这类整域名规则，放在前面可能把券商、银行用到的域名提前分走；券商、银行规则要调整，统一用 override。
-5. 宽泛规则（`cn`、`cn_ip`）靠后。
+5. 宽泛规则（`cn`、`not_cn`、`cn_ip`）靠后。`not_cn`（geolocation-!cn）排在 `cn` 后面：两个列表都有的域名（如 sony.com）先按国内直连，和迁移前一致。
 6. `MATCH` 兜底放最后。
 
 现有配置里有 `DOMAIN-KEYWORD,amazon`、`DOMAIN-SUFFIX,cn,DIRECT` 这类宽泛规则。如果放在券商规则前面，会把券商域名提前拦走。
 
 ### 3.6 策略组设计
 
-- 按服务拆分 select 组（Proxy、AI、Broker、Bank 等），每组可以单独切换。
-- **Broker、Bank 默认走代理（`[Proxy, DIRECT]`）**：迁移前这些域名大多没有专门规则，落到 `MATCH,Proxy` 走代理。默认值保持不变，账户看到的登录 IP 就和以前一样。select 组会记住手动选择，只在第一次加载时用默认值。
-  - 例外：雪盈（snowball）、华盛通（hstong）、尊嘉（zr66）、各家的 `.cn` 域名、Broker 里的国内 IP 段，迁移前命中 geosite/cn、`.cn`、GEOIP,CN 是**直连**的，现在随 Broker 组走代理。如果在用这几家，先确认能正常登录；需要直连时把 Broker 组切成 DIRECT，或者在 override 旁边加一个直连的例外文件。
+- **只有一个节点，不按服务分组**（2026-12-18 定）：只保留一个 `Proxy` 组，规则里直接写 `Proxy` 或 `DIRECT`。保留这个组是因为 rules、DNS 的 `#Proxy`、规则集下载都引用它，以后加节点只改这里；节点名由 `render-config.sh` 自动替换。
+  - 以后有了多个节点、想让某类服务单独选节点时，再加 select 组（比如 `AI: [Proxy, 节点B]`），把对应规则的策略改成组名。
+- **券商走代理，银行直连**（2026-12-18 定）：`RULE-SET,Broker,Proxy`、`RULE-SET,Bank,DIRECT`。
+  - 券商：雪盈（snowball）、华盛通（hstong）、尊嘉（zr66）、各家的 `.cn` 域名、Broker 里的国内 IP 段，迁移前是直连的，现在也走代理。
+  - 银行：HSBC HK、ZA Bank、Wise 等迁移前落到 `MATCH,Proxy` 走代理，现在改为直连，第一次登录可能要求重新验证。
+  - 上游 `Bank.yaml` 里有 Google Firebase 的 `crashlytics.com`、`app-measurement.com`，银行直连后所有 App 的崩溃上报、统计都会直连 Google 而失败，所以在 `override.yaml` 里改回走代理。`appsflyersdk.com`、`api.mixpanel.com`、`online-metrix.net` 等统计、风控域名国内可以直连，随银行直连。
 - **券商、银行要特别注意风控**：
   - 很多券商和银行会检查登录 IP，可能把机房 IP（比如 AWS 东京）标为高风险。IP 来回切换也可能触发二次验证甚至冻结账户。
   - 国内银行基本都应直连。
@@ -307,21 +305,21 @@ bash clash/scripts/update-vendor.sh
 
 ### 4.5 迁移结果（2026-12-18）
 
-**方法**：写了一个离线模拟脚本，把原配置的 641 条规则和新配置（社区规则用 MetaCubeX 的 `.list` 文本版、vendor、`rules/`）都按“从上往下、第一条命中”跑一遍，测试约 3500 个域名和 IP（原配置和 vendor 里出现的所有域名、它们的 `www.` 和任意子域，以及 geosite 中含各关键词的域名）。逐条尝试删除个人规则，**删掉后所有测试域名的出口都不变，才删**。最后用 mihomo v1.19.35 实际加载渲染后的配置（`mihomo -t` 通过，13 个 provider 全部加载），抽查 24 个域名和 IP 的命中规则，都符合预期。
+**方法**：写了一个离线模拟脚本，把原配置的 641 条规则和新配置（社区规则用 MetaCubeX 的 `.list` 文本版、vendor、`rules/`）都按“从上往下、第一条命中”跑一遍，测试约 3500 个域名和 IP（原配置和 vendor 里出现的所有域名、它们的 `www.` 和任意子域，以及 geosite 中含各关键词的域名）。逐条尝试删除个人规则，**删掉后所有测试域名的出口都不变，才删**。最后用 mihomo v1.19.35 实际加载渲染后的配置（`mihomo -t` 通过，14 个 provider 全部加载），抽查 40 多个域名和 IP 的命中规则，都符合预期。
 
 **数量**：
 
 | 文件 | 条数 | 内容 |
 |---|---|---|
 | `rules/reject.yaml` | 22 | 原第 77–98 行，原样保留 |
-| `rules/override.yaml` | 9 | Apple 子域例外（ocsp、App Store、Siri、地图、iCloud 专用代理等） |
+| `rules/override.yaml` | 11 | Apple 子域例外（ocsp、App Store、Siri、地图、iCloud 专用代理等）；上游 Bank 中的 Google Firebase 两个域名（见 3.6） |
 | `rules/direct.yaml` | 22 | Apple、Microsoft 整体直连，Akamai、Steam 下载等 geosite/cn 没收录的 |
 | `rules/proxy.yaml` | 8 | geosite/cn 收录、但原配置走代理的：LinkedIn `.cn`、`gfx.ms`/`sfx.ms`（geosite/cn 收录了整个 `.ms` 顶级域）、bjango、sony、dytt8 |
-| 合计 | **61** | 原 641 条 |
+| 合计 | **63** | 原 641 条 |
 
 **删掉的规则为什么不影响分流**：
 
-- 大部分代理规则（Twitter、Dropbox、Twitch、Instagram 和 200 多个零散网站）不在 geosite/cn 里，删掉后落到 `MATCH,Proxy`，结果一样。
+- 大部分代理规则（Twitter、Dropbox、Twitch、Instagram 和 200 多个零散网站）不在 geosite/cn 里，删掉后由 `not_cn`（geolocation-!cn）或 `MATCH,Proxy` 走代理，结果一样。
 - 大部分直连规则（国内网站）已经在 geosite/cn 里。
 - Google、YouTube、Gmail 等由 `google` 规则集接管，Telegram IP 由 `telegram_ip` 接管，私有地址由 `private`、`private_ip` 接管。
 - Twitter、Twitch 的 IP 段都不在 geoip/cn 里，删掉后同样走 `MATCH,Proxy`。
@@ -340,7 +338,7 @@ bash clash/scripts/update-vendor.sh
    - 原来误走代理、现在按 geosite/cn 直连：`suningmail.com`、`qingmail.com`（含 gmail）、`kkgithub.com`、`hellogithub.com`、`githubim.com`、`githubshare.com`（含 github）、`rcolab.com`（含 colab）、`youtube-dubbing.com`、`tb-whatsapp.com`、`facebook.wang`、`facebookol.com`、`facebooksx.com`、`images-amazon.com`、`aftersale-amazon.com`、`awsamazonlab.com`、`awsonamazon.com`、`amazonlumberyard.wang`。
    - 原来直连、现在走代理：`baidu.jp`、`2019baidu.xyz`、`officecdn.com`（Office 真正的下载域名 `officecdn.microsoft.com` 和 `*.akamaized.net` 仍然直连）。
    - 拦截类关键词（reject.yaml）全部保留。
-2. **券商、银行域名进入 Broker、Bank 组**（默认走代理，见 3.6）：其中 `crashlytics.com`、`app-measurement.com`、`appsflyersdk.com`、`api.mixpanel.com`、`tradingview.com` 等通用的统计、行情域名也被上游放在这两组里，切换 Broker、Bank 组会一起影响它们。
+2. **券商规则全部走代理、银行规则全部直连**（见 3.6）。上游把 `appsflyersdk.com`、`api.mixpanel.com`、`tradingview.com` 等通用的统计、行情域名也放在这两个文件里，它们随之走代理或直连。
 
 > 模拟只覆盖“按域名匹配”这一层。原配置和新配置末尾都有按 IP 判断国内（`GEOIP,CN` / `cn_ip`），这一层两边一样，没有模拟。
 
@@ -384,6 +382,7 @@ DNS 解析要等网络响应，是几十毫秒级的开销，比规则匹配慢�
 1. **域名规则放前面，IP 规则放后面**。这样大部分连接在域名阶段就命中，不用走到需要 DNS 的规则。
 2. **只需要匹配直连 IP 的连接时，加 `no-resolve`**。比如 Telegram 的 IP 段，Telegram 客户端本来就是直接连 IP 的。
 3. **末尾的 `cn_ip`（或 `GEOIP,CN`）故意不加 `no-resolve`**：前面都没命中的域名在这里解析一次，看 IP 是否在国内，用来兜住 geosite 没收录的国内网站。代价是这部分域名的首次连接会多一次 DNS 查询，可以接受。
+4. **`cn_ip` 前面加 `not_cn`（geolocation-!cn）**：常见境外网站（x.com、YouTube、GitHub 等）在域名阶段就命中走代理，不用为了 `cn_ip` 先解析一次。只有两个列表都没收录的域名才会走到 `cn_ip`。
 
 ### 6.3 手机端：关注内存
 
@@ -419,15 +418,15 @@ iOS 对 VPN 扩展的内存限制比较紧，超过上限扩展会被系统直�
 
 - [x] 仓库按 3.1 建好目录（放在 `ProxyClash/clash/`，不另建仓库）
 - [x] 写好 `scripts/update-vendor.sh`，运行一次，拉取 Broker、Bank（2026-12-18，上游版本 2026-12-14）
-- [x] 按第 4 节整理现有规则，拆分到 `rules/` 下各文件（641 → 61 条，见 4.5）
+- [x] 按第 4 节整理现有规则，拆分到 `rules/` 下各文件（641 → 63 条，见 4.5）
 - [x] 写 `config.template.yaml`（暂为原配置去掉节点信息）和 `render-config.sh`
 - [x] 迁移后把 `config.template.yaml` 改成 3.4 的 rule-providers 写法（保留 NODES 标记）
 - [x] 核对 MetaCubeX meta 分支中的实际文件名
 - [x] 按 6.3 把 DNS 配置中的 `geosite:` 改成 `rule-set:`（mihomo v1.19.35 验证通过；旧内核不支持时改回）
 - [ ] 桌面端加载新配置测试：查看 provider 状态，检查常用网站、App、券商、银行的分流
   - 重新运行 `bash clash/scripts/render-config.sh` 生成新配置
-  - 在面板的“规则集”页确认 13 个 provider 都下载成功、条数不为 0
-  - 重点检查：Apple（App Store、iCloud）、Microsoft 更新、券商和银行 App 的登录（Broker、Bank 默认走代理）
+  - 在面板的“规则集”页确认 14 个 provider 都下载成功、条数不为 0
+  - 重点检查：Apple（App Store、iCloud）、Microsoft 更新、券商 App 的登录（走代理）、银行 App 的登录（直连）
 - [ ] 手机端同步配置，确认客户端能正常拉取 rule-providers
 - [ ] 两端都没有问题后，删除 `legacy/aws.yaml`（4.5 和第 4 节的行号都指向它，删除后以 git 历史为准）
 - [ ] 以后定期运行 `update-vendor.sh` 同步券商、银行规则

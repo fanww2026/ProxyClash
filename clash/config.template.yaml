@@ -74,6 +74,8 @@ proxies:
     client-fingerprint: chrome
   # <<< NODES
 
+# 只有一个节点，规则里直接写 Proxy 或 DIRECT，不再按服务分组
+# 保留这一个 Proxy 组：rules、DNS 的 #Proxy、规则集下载都引用它；以后加节点只改这里
 proxy-groups:
   - name: Proxy
     type: select
@@ -81,18 +83,6 @@ proxy-groups:
     expected-status: "204"
     proxies:
       - Tokyo-VLESS
-  # AI 服务（ChatGPT、Claude、Gemini 等）：可以单独换节点
-  - name: AI
-    type: select
-    proxies: [Proxy, DIRECT]
-  # 券商、银行：默认走代理，和迁移前一致（原配置中这些域名大多落到 MATCH,Proxy）
-  # 券商和银行会检查登录 IP，选定后尽量不要来回切换（见 PLAN 3.6）
-  - name: Broker
-    type: select
-    proxies: [Proxy, DIRECT]
-  - name: Bank
-    type: select
-    proxies: [Proxy, DIRECT]
 
 # 锚点：mihomo 会忽略不认识的顶层字段
 # 省略 path 时，mihomo 用 URL 的 MD5 作为本地缓存文件名
@@ -110,6 +100,7 @@ rule-providers:
   google:      {<<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs"}
   telegram_ip: {<<: *ip,     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs"}
   cn:          {<<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"}
+  not_cn:      {<<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs"}
   cn_ip:       {<<: *ip,     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"}
 
   # —— 券商、银行（vendor/ 原样复制自 forecho/broker-rules）——
@@ -129,13 +120,14 @@ rules:
   - RULE-SET,private_ip,DIRECT,no-resolve
   - RULE-SET,my_reject,REJECT
   - RULE-SET,my_override,Proxy                   # 个人例外，排在所有上游、社区规则之前
-  - RULE-SET,Broker,Broker
-  - RULE-SET,Bank,Bank
+  - RULE-SET,Broker,Proxy                        # 券商走代理
+  - RULE-SET,Bank,DIRECT                         # 银行直连
   - RULE-SET,my_direct,DIRECT
   - RULE-SET,my_proxy,Proxy
-  - RULE-SET,ai,AI
+  - RULE-SET,ai,Proxy                            # 排在 cn 前：kimi.ai、qwen.ai 等国际版也在 geosite/cn 里
   - RULE-SET,google,Proxy
   - RULE-SET,telegram_ip,Proxy,no-resolve
   - RULE-SET,cn,DIRECT
+  - RULE-SET,not_cn,Proxy                        # 境外网站（x.com、YouTube、GitHub 等）按域名直接走代理，省一次 DNS
   - RULE-SET,cn_ip,DIRECT                        # 故意不加 no-resolve：兜住 geosite 没收录的国内网站
   - MATCH,Proxy

@@ -13,3 +13,8 @@ payload:
   - DOMAIN,gspe1-ssl.ls.apple.com         # 地图
   - DOMAIN,x-ssl.ls.apple.com
   - DOMAIN,apple-relay.apple.com          # iCloud 专用代理（Private Relay）
+
+  # —— Google Firebase：上游 Bank.yaml 收录了它们（银行 App 也用），但 Bank 直连后
+  # 所有 App 的崩溃上报、统计都会直连 Google 而失败，这里改回走代理（迁移前也是走代理）——
+  - DOMAIN-SUFFIX,crashlytics.com         # e.crashlytics.com 仍被 reject.yaml 拦截
+  - DOMAIN-SUFFIX,app-measurement.com
