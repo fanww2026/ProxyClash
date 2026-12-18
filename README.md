@@ -37,21 +37,33 @@ sudo bash setup-xray-reality.sh install <目标域名>         # 完整搭建
 ## 客户端：生成 Clash 配置
 
 1. 把 VPS 上 `sudo bash setup-xray-reality.sh show` 的输出整段保存为 `local/xray-client-info.txt`。
-2. 在仓库根目录运行（Windows 用 Git Bash）：
+2. 在仓库根目录运行（Windows 先按下方 [Windows：在 PowerShell 中运行脚本](#windows在-powershell-中运行脚本) 把 Git 的 bin 目录加入 PATH）：
 
    ```bash
    bash clash/scripts/render-config.sh
    ```
 
-   在 PowerShell 中运行时，用 Git 自带的 bash：
-
-   ```powershell
-   & "C:\Program Files\Git\bin\bash.exe" clash/scripts/render-config.sh
-   ```
-
 3. 得到 `local/config-<设备>.yaml`，按 GUIDE.md 第三部分导入 Clash Verge Rev。
 
 分流规则不写在配置里，客户端启动后通过 rule-providers 从本仓库 `main` 分支（jsDelivr）和 MetaCubeX 社区规则下载，每天自动更新。改规则只需要 push 到 `main`，不用重新生成配置。规则顺序、新增规则、测试和发布的步骤见 [clash/README.md](clash/README.md)。
+
+## Windows：在 PowerShell 中运行脚本
+
+仓库中的脚本（`*.sh`）用 bash 运行，Windows 上用 Git for Windows 自带的 bash。要在 PowerShell 中直接输入 `bash clash/scripts/...`，需要先把 **`C:\Program Files\Git\bin`** 加入 PATH（只需做一次）：
+
+```powershell
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";C:\Program Files\Git\bin", "User")
+```
+
+关掉 PowerShell 重新打开，确认 `bash` 指向 Git 自带的那个：
+
+```powershell
+Get-Command bash -All
+```
+
+- 第一行是 `C:\Program Files\Git\bin\bash.exe` 就可以了。之后本仓库文档中的 `bash ...` 命令在 PowerShell 和 Git Bash 中都能直接运行，路径用 `/` 分隔。
+- 第一行如果是 `C:\Windows\System32\bash.exe`（装了 WSL 才会有），`bash` 会进入 WSL。这时改用完整路径运行：`& "C:\Program Files\Git\bin\bash.exe" clash/scripts/...`。
+- 只加 `Git\bin`，不要加 `Git\usr\bin`：后者有 `find`、`sort` 等大量命令，会和 Windows 自带的同名命令冲突。
 
 ## 什么不能进仓库
 

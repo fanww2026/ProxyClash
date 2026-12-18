@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# 规则检查（不需要启动 Clash；Windows 用 Git Bash）
+# 规则检查（不需要启动 Clash；Windows 需先把 C:\Program Files\Git\bin 加入 PATH，见仓库 README）
 #
 #   bash clash/scripts/check-rules.sh                  # 检查 clash/rules/*.yaml 的格式
 #   bash clash/scripts/check-rules.sh x.com 1.2.3.4    # 看域名 / IP 会命中哪条规则、走哪个出口
@@ -8,8 +8,9 @@
 # 第二种用法按 clash/config.template.yaml 中 rules: 的顺序逐条匹配：
 #   - 自己的规则、vendor/ 读工作区里的文件（改完不用 push 就能测）
 #   - 社区规则下载 MetaCubeX 的 .list 文本版，缓存在 local/.rule-cache/，一天更新一次
-#     （REFRESH=1 强制更新；国内下载失败时先设置代理，比如
-#      export https_proxy=http://127.0.0.1:7897   # 端口以客户端设置为准）
+#     （REFRESH=1 强制更新；国内下载失败时先设置代理，端口以客户端设置为准：
+#      PowerShell：$env:https_proxy = "http://127.0.0.1:7897"
+#      Git Bash / Linux：export https_proxy=http://127.0.0.1:7897）
 # 只模拟按域名和 IPv4 的匹配；需要解析 IP 的规则（cn_ip）会提示，而不会真的去解析。
 # 依赖：bash 4+、awk（gawk / mawk / BusyBox 都可以）、curl、find、mktemp。
 # =============================================================================
@@ -109,8 +110,9 @@ provider_file() {  # $1=名称
         mv "$path.tmp" "$path"; fetched+=("$name")
       else
         rm -f "$path.tmp"
-        [[ -s $path ]] || die "下载 $list 失败。国内直连 GitHub 不稳定，先设置代理再试：
-  export https_proxy=http://127.0.0.1:7897   # 端口以客户端设置为准"
+        [[ -s $path ]] || die "下载 $list 失败。国内直连 GitHub 不稳定，先设置代理再试（端口以客户端设置为准）：
+  PowerShell：         \$env:https_proxy = \"http://127.0.0.1:7897\"
+  Git Bash / Linux：   export https_proxy=http://127.0.0.1:7897"
         printf '! %s 下载失败，使用旧缓存\n' "$name" >&2
       fi
     fi

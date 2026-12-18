@@ -2,7 +2,7 @@
 # =============================================================================
 # 同步上游规则到 clash/vendor/（只覆盖，不手动修改；例外写进 clash/rules/override.yaml）
 #
-# 用法（在仓库任意目录运行；Windows 用 Git Bash）：
+# 用法（在仓库任意目录运行；Windows 需先把 C:\Program Files\Git\bin 加入 PATH，见仓库 README）：
 #   bash clash/scripts/update-vendor.sh
 #
 # 下载失败或内容异常（没有 payload:）时不会覆盖现有文件。

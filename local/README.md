@@ -12,7 +12,7 @@
 
 ```bash
 # 1. 把 VPS 上 show 的输出整段保存为 local/xray-client-info.txt
-# 2. 生成配置（Windows 用 Git Bash；PowerShell 中用 & "C:\Program Files\Git\bin\bash.exe" 代替 bash）
+# 2. 生成配置（Windows 需先把 C:\Program Files\Git\bin 加入 PATH，见仓库 README）
 bash clash/scripts/render-config.sh
 ```
 

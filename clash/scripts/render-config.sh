@@ -3,7 +3,7 @@
 # 生成本地 Clash 配置：把 local/xray-client-info.txt 里的节点填进
 # clash/config.template.yaml，每台设备输出一份 local/config-<设备>.yaml
 #
-# 用法（在仓库任意目录运行；Windows 用 Git Bash）：
+# 用法（在仓库任意目录运行；Windows 需先把 C:\Program Files\Git\bin 加入 PATH，见仓库 README）：
 #   bash clash/scripts/render-config.sh               # 信息文件中的所有设备
 #   bash clash/scripts/render-config.sh laptop        # 只生成指定设备
 #   INFO=<路径> bash clash/scripts/render-config.sh   # 信息文件不在默认位置时

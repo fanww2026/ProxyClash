@@ -41,11 +41,7 @@ clash/
     └── update-vendor.sh    # 同步 vendor/ 的上游规则
 ```
 
-脚本都在仓库根目录用 bash 运行。Windows 用 Git Bash。在 PowerShell 中运行时，用 Git 自带的 bash：
-
-```powershell
-& "C:\Program Files\Git\bin\bash.exe" clash/scripts/check-rules.sh
-```
+脚本都在仓库根目录用 `bash clash/scripts/<脚本>` 运行。**Windows 需要先把 `C:\Program Files\Git\bin` 加入 PATH**，之后在 PowerShell 中也能直接用 `bash` 命令，设置和检查方法见 [仓库 README](../README.md#windows在-powershell-中运行脚本)。
 
 ## 3. 规则顺序
 
@@ -106,10 +102,14 @@ some-unknown-site.xyz
 - **结果已经是想要的出口，就不用加规则。** 自己维护的规则越少越好。
 - 不知道某个 App 用了哪些域名：打开 Clash Verge Rev 的 **连接** 页，使用这个 App，看新出现的连接。
 
-脚本按模板的规则顺序模拟匹配：自己的规则和 vendor 读工作区里的文件（改完不用 push 就能测），社区规则下载 `.list` 文本版，缓存在 `local/.rule-cache/`，一天更新一次（`REFRESH=1` 强制更新）。国内直连 GitHub 下载失败时，先让 Git Bash 走客户端的代理（端口以客户端设置为准，Clash Verge Rev 默认 7897）：
+脚本按模板的规则顺序模拟匹配：自己的规则和 vendor 读工作区里的文件（改完不用 push 就能测），社区规则下载 `.list` 文本版，缓存在 `local/.rule-cache/`，一天更新一次（`REFRESH=1` 强制更新）。国内直连 GitHub 下载失败时，先让脚本走客户端的代理（端口以客户端设置为准，Clash Verge Rev 默认 7897），只对当前窗口有效：
+
+```powershell
+$env:https_proxy = "http://127.0.0.1:7897"    # PowerShell
+```
 
 ```bash
-export https_proxy=http://127.0.0.1:7897
+export https_proxy=http://127.0.0.1:7897      # Git Bash、Linux
 ```
 
 ### 4.2 选文件
