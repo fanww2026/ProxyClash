@@ -3,3 +3,11 @@
 # 上游以后收录了的，可以从这里删掉（用 check-rules.sh 查：Broker 命中就说明上游已有）。
 payload:
   - DOMAIN-SUFFIX,marketchameleon.com     # Market Chameleon：期权、财报数据
+  - DOMAIN-SUFFIX,marketdata.app
+  - DOMAIN-SUFFIX,macroption.com
+  - DOMAIN-SUFFIX,historicaldata.net
+  - DOMAIN-SUFFIX,barchart.com
+  - DOMAIN-SUFFIX,massive.com
+  - DOMAIN-SUFFIX,eoddata.com
+  - DOMAIN-SUFFIX,thetrading.tools
+  - DOMAIN-SUFFIX,shuzijumin.com
