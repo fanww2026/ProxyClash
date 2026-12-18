@@ -688,7 +688,9 @@ sudo bash setup-xray-reality.sh install <目标域名>
 bash clash/scripts/render-config.sh          # 为 local/xray-client-info.txt 中的每台设备生成配置
 ```
 
-脚本把 `clash/config.template.yaml` 中的占位节点替换成对应设备的真实节点，输出到 `local/config-<设备>.yaml`。如果改过 `NODE_NAME`，模板中引用的节点名会一并替换。打开生成的 `local/config-laptop.yaml`，全选复制，在上一步 **编辑文件** 中清空默认内容后粘贴保存。模板或节点更新后，重新运行脚本再粘贴一次。
+在 PowerShell 中运行时，用 Git 自带的 bash：`& "C:\Program Files\Git\bin\bash.exe" clash/scripts/render-config.sh`。
+
+脚本把 `clash/config.template.yaml` 中的占位节点替换成对应设备的真实节点，输出到 `local/config-<设备>.yaml`。如果改过 `NODE_NAME`，模板中引用的节点名会一并替换。打开生成的 `local/config-laptop.yaml`，全选复制，在上一步 **编辑文件** 中清空默认内容后粘贴保存。模板或节点更新后，重新运行脚本再粘贴一次。只改分流规则不需要重新生成，规则说明见 [clash/README.md](../clash/README.md)。
 
 **方式二：手动编写（全局代理，不分流）**
 

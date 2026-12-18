@@ -1,6 +1,6 @@
 # Clash（mihomo）客户端配置模板 —— 不含任何节点信息，可以公开
 # 生成本地可用的配置：bash clash/scripts/render-config.sh  → local/config-<设备>.yaml
-# 分流规则用 rule-providers 加载（见 clash/PLAN.md）：社区规则 + vendor/ 券商银行 + rules/ 个人差异
+# 分流规则用 rule-providers 加载（说明见 clash/README.md）：社区规则 + vendor/ 券商银行 + rules/ 个人规则
 ipv6: false
 allow-lan: false
 mode: rule
@@ -47,7 +47,7 @@ dns:
     - "https://1.1.1.1/dns-query#Proxy"
 
   # 国内域名和局域网域名：改用国内 DNS 直连解析
-  # 用 rule-set 代替 geosite，不再加载整个 geosite.dat（手机上省内存，见 PLAN 6.3）
+  # 用 rule-set 代替 geosite，不再加载整个 geosite.dat（手机上省内存，见 clash/README.md 第 8 节）
   # 内核不支持时改回 "geosite:cn,private"
   nameserver-policy:
     "rule-set:cn,private":
@@ -113,7 +113,7 @@ rule-providers:
   my_direct:   {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/direct.yaml"}
   my_proxy:    {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/proxy.yaml"}
 
-# 从上往下匹配，第一条命中就生效（顺序原则见 PLAN 3.5）
+# 从上往下匹配，第一条命中就生效（顺序原则见 clash/README.md 第 3 节）
 rules:
   - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT   # 拒绝 QUIC，让浏览器回落到 TCP
   - RULE-SET,private,DIRECT
