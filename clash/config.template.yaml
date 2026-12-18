@@ -110,6 +110,7 @@ rule-providers:
   # —— 自己的规则（clash/rules/）——
   my_reject:   {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/reject.yaml"}
   my_override: {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/override.yaml"}
+  my_broker:   {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/broker.yaml"}
   my_direct:   {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/direct.yaml"}
   my_proxy:    {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/proxy.yaml"}
 
@@ -121,6 +122,7 @@ rules:
   - RULE-SET,my_reject,REJECT
   - RULE-SET,my_override,Proxy                   # 个人例外，排在所有上游、社区规则之前
   - RULE-SET,Broker,Proxy                        # 券商走代理
+  - RULE-SET,my_broker,Proxy                     # 个人补充的券商网站（上游没收录的）
   - RULE-SET,Bank,DIRECT                         # 银行直连
   - RULE-SET,my_direct,DIRECT
   - RULE-SET,my_proxy,Proxy

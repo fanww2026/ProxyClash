@@ -28,6 +28,7 @@ clash/
 ├── rules/                  # 自己维护的规则（classical yaml）
 │   ├── reject.yaml         # 拦截
 │   ├── override.yaml       # 例外：强制走代理，优先级最高
+│   ├── broker.yaml         # 个人补充的券商网站（上游 Broker 没收录的）
 │   ├── direct.yaml         # 社区规则没覆盖、要直连的
 │   └── proxy.yaml          # 被社区规则判成国内直连、但要走代理的
 ├── vendor/forecho/         # 券商、银行规则，原样复制自 forecho/broker-rules，不手动修改
@@ -57,17 +58,18 @@ clash/
 | 3 | `private_ip` | DIRECT | 局域网、保留 IP 段 |
 | 4 | `my_reject` | REJECT | `rules/reject.yaml`：广告、统计 |
 | 5 | `my_override` | Proxy | `rules/override.yaml`：个人例外，排在所有上游、社区规则之前 |
-| 6 | `Broker` | Proxy | 券商（富途、老虎、长桥、嘉信、TradingView 等） |
-| 7 | `Bank` | DIRECT | 银行（汇丰香港、众安、Wise 等） |
-| 8 | `my_direct` | DIRECT | `rules/direct.yaml`：Apple、Microsoft 等 |
-| 9 | `my_proxy` | Proxy | `rules/proxy.yaml` |
-| 10 | `ai` | Proxy | ChatGPT、Claude、Gemini 等；包括 kimi.ai 这类也在 geosite/cn 里的国际版 |
-| 11 | `google` | Proxy | Google、YouTube 全家；包括 `google.cn` 等 |
-| 12 | `telegram_ip` | Proxy | Telegram 的 IP 段 |
-| 13 | `cn` | DIRECT | 国内域名（geosite/cn，含整个 `.cn`） |
-| 14 | `not_cn` | Proxy | 境外网站（geolocation-!cn：x.com、GitHub、Reddit 等） |
-| 15 | `cn_ip` | DIRECT | 解析 IP 后在国内的，兜住前面没收录的国内网站 |
-| 16 | `MATCH` | Proxy | 其余全部走代理 |
+| 6 | `Broker` | Proxy | 券商（富途、老虎、长桥、嘉信、TradingView 等），上游 vendor |
+| 7 | `my_broker` | Proxy | `rules/broker.yaml`：个人补充的券商网站 |
+| 8 | `Bank` | DIRECT | 银行（汇丰香港、众安、Wise 等） |
+| 9 | `my_direct` | DIRECT | `rules/direct.yaml`：Apple、Microsoft 等 |
+| 10 | `my_proxy` | Proxy | `rules/proxy.yaml` |
+| 11 | `ai` | Proxy | ChatGPT、Claude、Gemini 等；包括 kimi.ai 这类也在 geosite/cn 里的国际版 |
+| 12 | `google` | Proxy | Google、YouTube 全家；包括 `google.cn` 等 |
+| 13 | `telegram_ip` | Proxy | Telegram 的 IP 段 |
+| 14 | `cn` | DIRECT | 国内域名（geosite/cn，含整个 `.cn`） |
+| 15 | `not_cn` | Proxy | 境外网站（geolocation-!cn：x.com、GitHub、Reddit 等） |
+| 16 | `cn_ip` | DIRECT | 解析 IP 后在国内的，兜住前面没收录的国内网站 |
+| 17 | `MATCH` | Proxy | 其余全部走代理 |
 
 排序原则：
 
@@ -114,6 +116,7 @@ export https_proxy=http://127.0.0.1:7897
 
 | 想要的效果 | 写到哪里 |
 |---|---|
+| 券商、交易相关网站，上游 Broker 没收录（`check-rules.sh` 查不到 `Broker` 命中） | `rules/broker.yaml` |
 | 某网站要走代理，但现在被判成直连（通常因为它在 geosite/cn 里） | `rules/proxy.yaml` |
 | 某网站要直连，但现在走代理（不在 geosite/cn 里的国内或常用服务） | `rules/direct.yaml` |
 | 拦截广告、统计 | `rules/reject.yaml` |
@@ -180,7 +183,8 @@ bash clash/scripts/update-vendor.sh
 
 - 从 [forecho/broker-rules](https://github.com/forecho/broker-rules) 下载最新的 `Broker.yaml`、`Bank.yaml`，全部下载成功、内容正常才覆盖；上游没有变化时什么都不改。
 - 有变化时看一下 `git diff`，确认后 commit、push，再按 4.4 第 4、5 步刷新缓存、更新规则集。
-- **`vendor/` 里的文件永远不手动修改**，否则下次同步会被覆盖。要调整其中某个域名，写到 `rules/override.yaml`。
+- **`vendor/` 里的文件永远不手动修改**，否则下次同步会被覆盖。要补充上游没有的券商网站，写到 `rules/broker.yaml`；要改变上游某个域名的出口，写到 `rules/override.yaml`。
+- 同步后可以顺手查一下 `broker.yaml` 里的域名：`check-rules.sh` 显示 `Broker` 命中，说明上游已经收录，可以从 `broker.yaml` 删掉。
 - 上游是 AGPL-3.0，文件保留原有的头部注释，来源记在 `SOURCE.md`。
 - 上游 `Bank.yaml` 里有 Google Firebase 的 `crashlytics.com`、`app-measurement.com`。银行直连会让所有 App 的崩溃上报直连 Google 而失败，所以 `override.yaml` 把这两个改回代理。同步后如果上游又加了类似的通用 Google 域名，同样处理。
 

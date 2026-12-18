@@ -1,0 +1,5 @@
+# 个人补充的券商、交易相关网站 → 主配置中 RULE-SET,my_broker,Proxy，紧跟在上游 Broker 后面
+# vendor/forecho/Broker.yaml 没有收录、但想归到券商一类的域名写在这里。只写匹配条件，不写策略。
+# 上游以后收录了的，可以从这里删掉（用 check-rules.sh 查：Broker 命中就说明上游已有）。
+payload:
+  - DOMAIN-SUFFIX,marketchameleon.com     # Market Chameleon：期权、财报数据
