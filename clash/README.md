@@ -12,11 +12,12 @@ config.template.yaml ──render-config.sh──> local/config-<设备>.yaml �
 
 客户端启动后按 rule-providers 下载规则，每天自动更新：
   ├─ MetaCubeX 社区规则（.mrs）  raw.githubusercontent.com
-  ├─ vendor/forecho/ 券商、银行   cdn.jsdelivr.net（本仓库 main 分支）
-  └─ rules/ 自己的规则            cdn.jsdelivr.net（本仓库 main 分支）
+  ├─ vendor/forecho/ 券商、银行   raw.githubusercontent.com（本仓库 main 分支）
+  └─ rules/ 自己的规则            raw.githubusercontent.com（本仓库 main 分支）
 ```
 
 - 规则不写在配置文件里。**改规则只需要 push 到 `main`**，客户端下次更新规则集时就会生效，不用重新生成、重新导入配置。
+- 所有规则集每天自动更新一次（`interval: 86400`）：社区规则保持最新；自己改的规则不用逐台设备操作，电脑、手机一天内都会自动拿到。
 - 只有改了 `config.template.yaml`（增删规则集、调整顺序、改 DNS）或者节点变了，才需要重新运行 `render-config.sh` 再导入。
 
 ## 2. 目录
@@ -161,17 +162,9 @@ payload:
 
 3. **提交并 push 到 `main`**。
 
-4. **刷新 jsDelivr 缓存**：分支链接（`@main`）最多可能缓存约 12 小时。push 后在浏览器打开对应文件的刷新地址，返回结果显示 `finished` 就行：
+4. **客户端更新规则集**：push 后等几分钟（GitHub 直链有约 5 分钟缓存），在 Clash Verge Rev 的 **规则** 页右上角打开规则集（Rule Providers）列表，点对应规则集的更新，确认更新时间和条数变了。不手动更新的话，客户端会在一天内自动更新。
 
-   ```
-   https://purge.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/proxy.yaml
-   ```
-
-   把末尾路径换成改过的文件；改了几个文件就刷新几个。
-
-5. **客户端更新规则集**：Clash Verge Rev 的 **规则** 页右上角有规则集（Rule Providers）按钮，点对应规则集的更新，确认更新时间和条数变了。不手动更新的话，客户端会在 24 小时内自动更新。
-
-6. **实际验证**：访问对应网站或打开 App，在 **连接** 页看这条连接命中的规则和出口是否正确。
+5. **实际验证**：访问对应网站或打开 App，在 **连接** 页看这条连接命中的规则和出口是否正确。
 
 > 只改了规则文件就不用重新生成、重新导入配置。手机端同理：push 后在客户端更新规则集即可。
 
@@ -182,7 +175,7 @@ bash clash/scripts/update-vendor.sh
 ```
 
 - 从 [forecho/broker-rules](https://github.com/forecho/broker-rules) 下载最新的 `Broker.yaml`、`Bank.yaml`，全部下载成功、内容正常才覆盖；上游没有变化时什么都不改。
-- 有变化时看一下 `git diff`，确认后 commit、push，再按 4.4 第 4、5 步刷新缓存、更新规则集。
+- 有变化时看一下 `git diff`，确认后 commit、push，再按 4.4 第 4、5 步更新规则集、验证。
 - **`vendor/` 里的文件永远不手动修改**，否则下次同步会被覆盖。要补充上游没有的券商网站，写到 `rules/broker.yaml`；要改变上游某个域名的出口，写到 `rules/override.yaml`。
 - 同步后可以顺手查一下 `broker.yaml` 里的域名：`check-rules.sh` 显示 `Broker` 命中，说明上游已经收录，可以从 `broker.yaml` 删掉。
 - 上游是 AGPL-3.0，文件保留原有的头部注释，来源记在 `SOURCE.md`。
@@ -202,9 +195,10 @@ bash clash/scripts/render-config.sh
 
 ## 7. 注意事项
 
-- **规则集通过 Proxy 下载**：所有 rule-provider 都配了 `proxy: Proxy`，因为国内直连 GitHub、jsDelivr 不稳定。节点不通时规则集会下载失败，客户端继续用本地缓存；第一次启动就下载失败的话，该规则集为空。可以在 **规则** 页的规则集列表中查看每个规则集的状态和更新时间。
+- **规则集通过 Proxy 下载**：所有 rule-provider 都配了 `proxy: Proxy`，因为国内直连 GitHub 不稳定。节点不通时规则集会下载失败，客户端继续用本地缓存；第一次启动就下载失败的话，该规则集为空。可以在 **规则** 页的规则集列表中查看每个规则集的状态和更新时间。
 - **DNS 中的 `rule-set:` 写法**：`nameserver-policy` 和 `fake-ip-filter` 引用了 `cn`、`private` 规则集，需要较新的 mihomo 内核（v1.19.35 已验证）。旧内核加载配置报错时，改回模板注释中的 `geosite:` 写法。
-- **jsDelivr 缓存**：急着生效又不想等缓存时，也可以临时把模板中的地址换成 `https://raw.githubusercontent.com/fanww2026/ProxyClash/main/clash/...`。
+- **为什么用 GitHub 直链而不是 jsDelivr**：jsDelivr 的优势是国内直连稳定，但这里规则集都走代理下载，用不上；它的分支链接还有最长约 12 小时的缓存，每次 push 后都要手动刷新。GitHub 直链缓存只有约 5 分钟。
+- **更新间隔**：`interval` 写在模板的 `p:` 锚点里，三类规则集共用。不要删掉：没有 `interval` 时客户端只在第一次下载，之后不再更新。
 
 ## 8. 性能
 

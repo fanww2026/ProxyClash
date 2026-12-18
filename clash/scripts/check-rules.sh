@@ -93,8 +93,9 @@ fetched=()
 provider_file() {  # $1=名称
   local url=${prov_url[$1]:-} path name
   [[ -n $url ]] || die "rules 中引用的规则集 $1 在 rule-providers 中找不到"
-  if [[ $url == *"@main/"* ]]; then
-    path=$root/${url#*@main/}
+  # 本仓库 main 分支上的文件 → 读工作区里的同名文件
+  if [[ $url == *"/ProxyClash/main/"* ]]; then
+    path=$root/${url#*/ProxyClash/main/}
     [[ -f $path ]] || die "找不到 $path（$1）"
     pf_kind=class; pf_path=$path; return
   fi

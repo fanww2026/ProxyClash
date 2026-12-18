@@ -86,7 +86,8 @@ proxy-groups:
 
 # 锚点：mihomo 会忽略不认识的顶层字段
 # 省略 path 时，mihomo 用 URL 的 MD5 作为本地缓存文件名
-# 规则文件都通过 Proxy 下载：国内直连 GitHub、jsDelivr 不稳定
+# 规则文件都通过 Proxy 下载：国内直连 GitHub 不稳定
+# 本仓库的规则用 GitHub 直链（raw），push 后几分钟就能拉到新版本；interval 86400 = 每天自动更新一次
 p:
   domain: &domain {type: http, interval: 86400, behavior: domain,    format: mrs,  proxy: Proxy}
   ip:     &ip     {type: http, interval: 86400, behavior: ipcidr,    format: mrs,  proxy: Proxy}
@@ -103,16 +104,16 @@ rule-providers:
   not_cn:      {<<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs"}
   cn_ip:       {<<: *ip,     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"}
 
-  # —— 券商、银行（vendor/ 原样复制自 forecho/broker-rules）——
-  Broker:      {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/vendor/forecho/Broker.yaml"}
-  Bank:        {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/vendor/forecho/Bank.yaml"}
+  # —— 券商、银行（vendor/ 原样复制自 forecho/broker-rules，从本仓库 main 分支下载）——
+  Broker:      {<<: *class,  url: "https://raw.githubusercontent.com/fanww2026/ProxyClash/main/clash/vendor/forecho/Broker.yaml"}
+  Bank:        {<<: *class,  url: "https://raw.githubusercontent.com/fanww2026/ProxyClash/main/clash/vendor/forecho/Bank.yaml"}
 
-  # —— 自己的规则（clash/rules/）——
-  my_reject:   {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/reject.yaml"}
-  my_override: {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/override.yaml"}
-  my_broker:   {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/broker.yaml"}
-  my_direct:   {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/direct.yaml"}
-  my_proxy:    {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/proxy.yaml"}
+  # —— 自己的规则（clash/rules/，从本仓库 main 分支下载）——
+  my_reject:   {<<: *class,  url: "https://raw.githubusercontent.com/fanww2026/ProxyClash/main/clash/rules/reject.yaml"}
+  my_override: {<<: *class,  url: "https://raw.githubusercontent.com/fanww2026/ProxyClash/main/clash/rules/override.yaml"}
+  my_broker:   {<<: *class,  url: "https://raw.githubusercontent.com/fanww2026/ProxyClash/main/clash/rules/broker.yaml"}
+  my_direct:   {<<: *class,  url: "https://raw.githubusercontent.com/fanww2026/ProxyClash/main/clash/rules/direct.yaml"}
+  my_proxy:    {<<: *class,  url: "https://raw.githubusercontent.com/fanww2026/ProxyClash/main/clash/rules/proxy.yaml"}
 
 # 从上往下匹配，第一条命中就生效（顺序原则见 clash/README.md 第 3 节）
 rules:

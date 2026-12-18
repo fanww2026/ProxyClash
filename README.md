@@ -45,7 +45,7 @@ sudo bash setup-xray-reality.sh install <目标域名>         # 完整搭建
 
 3. 得到 `local/config-<设备>.yaml`，按 GUIDE.md 第三部分导入 Clash Verge Rev。
 
-分流规则不写在配置里，客户端启动后通过 rule-providers 从本仓库 `main` 分支（jsDelivr）和 MetaCubeX 社区规则下载，每天自动更新。改规则只需要 push 到 `main`，不用重新生成配置。规则顺序、新增规则、测试和发布的步骤见 [clash/README.md](clash/README.md)。
+分流规则不写在配置里，客户端启动后通过 rule-providers 从本仓库 `main` 分支（GitHub 直链）和 MetaCubeX 社区规则下载，每天自动更新。改规则只需要 push 到 `main`，不用重新生成配置。规则顺序、新增规则、测试和发布的步骤见 [clash/README.md](clash/README.md)。
 
 ## Windows：在 PowerShell 中运行脚本
 
