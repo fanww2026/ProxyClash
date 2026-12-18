@@ -17,6 +17,7 @@ payload:
   - DOMAIN-SUFFIX,office.com
   - DOMAIN-SUFFIX,office365.com
   - DOMAIN-SUFFIX,windows.com
+  - DOMAIN-SUFFIX,windowsupdate.com       # 补丁下载、根证书列表（ctldl.）；geosite 把它归为境外
   - DOMAIN-SUFFIX,msedge.net
 
   # —— CDN、下载 ——
