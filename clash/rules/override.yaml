@@ -18,3 +18,6 @@ payload:
   # 所有 App 的崩溃上报、统计都会直连 Google 而失败，这里改回走代理（迁移前也是走代理）——
   - DOMAIN-SUFFIX,crashlytics.com         # e.crashlytics.com 仍被 reject.yaml 拦截
   - DOMAIN-SUFFIX,app-measurement.com
+
+  # —— Microsoft Copilot：direct.yaml 把 microsoft.com 整体直连，但 Copilot 在国内不可用，改走代理 ——
+  - DOMAIN-SUFFIX,copilot.microsoft.com
