@@ -1,8 +1,9 @@
 # Clash 规则仓库整理方案
 
 > 整理日期：2026-12-16
-> 状态：方案稿；仓库与模板已建好（见 3.1），规则迁移尚未实施
+> 状态：规则迁移已完成（2026-12-18，结果见 4.5），待桌面端、手机端实测（第 7 节）
 > 2026-12-17 更新：规则不另建 `clash-rules` 仓库，放在 `fanww2026/ProxyClash` 的 `clash/` 目录。下文链接已按此修改。
+> 2026-12-18 更新：建立 `main` 分支；641 条内联规则迁移为 rule-providers，自己维护的只剩 61 条；`config.template.yaml` 已改成 3.4 的写法。和最初方案不同的地方：券商、银行规则排到个人直连/代理之前，券商、银行组默认走代理（见 3.5、3.6）。
 > 适用：mihomo（Clash Meta）内核；桌面端和 iOS 端都使用 Clash 系客户端
 
 ---
@@ -98,7 +99,7 @@ ProxyClash/
 ├── local/                     # 私密文件，已被 .gitignore 忽略（节点信息、生成的配置）
 └── clash/
     ├── PLAN.md                # 本文档
-    ├── legacy/aws.yaml        # 迁移前的原配置；第 4 节的行号都指这个文件，迁移完删除
+    ├── legacy/aws.yaml        # 迁移前的原配置；第 4 节的行号都指这个文件，新配置实测通过后删除
     ├── rules/                 # 自己维护，手写 Clash classical yaml
     │   ├── override.yaml      # 对上游/社区规则的例外，优先级最高
     │   ├── reject.yaml        # 个人补充的拦截规则（含 DOMAIN-KEYWORD）
@@ -108,11 +109,11 @@ ProxyClash/
     │   └── forecho/           # 上游原样复制，只覆盖，不修改
     │       ├── Broker.yaml
     │       ├── Bank.yaml
-    │       └── SOURCE.md      # 记录来源地址和上次同步日期
+    │       └── SOURCE.md      # 记录来源地址、上次同步日期、上游版本
     ├── scripts/
     │   ├── update-vendor.sh   # 拉取上游最新规则
     │   └── render-config.sh   # 模板 + local/ 中的节点信息 → local/config-<设备>.yaml
-    └── config.template.yaml   # 主配置模板，不含任何节点信息
+    └── config.template.yaml   # 主配置模板（rule-providers 写法），不含任何节点信息
 ```
 
 **节点信息怎么进配置**：模板的 `proxies:` 中有一段 `# >>> NODES` … `# <<< NODES` 标记，里面是占位节点。把 VPS 上 `setup-xray-reality.sh show` 的输出保存为 `local/xray-client-info.txt`，运行 `bash clash/scripts/render-config.sh`，脚本会把标记段替换成各设备的真实节点，输出 `local/config-<设备>.yaml`。迁移到 rule-providers 写法时保留这对标记即可。
@@ -121,7 +122,8 @@ ProxyClash/
 
 | 类别 | 来源 | 格式 | 说明 |
 |---|---|---|---|
-| 局域网、私有地址 | MetaCubeX `geosite/private` | mrs | 社区维护 |
+| 局域网域名 | MetaCubeX `geosite/private` | mrs | 社区维护 |
+| 局域网、私有 IP | MetaCubeX `geoip/private` | mrs | 替代原配置的 10 条私有地址 IP-CIDR |
 | AI 服务 | MetaCubeX `geosite/category-ai-!cn` | mrs | 替代现有的 openai、claude 等手写规则 |
 | Google | MetaCubeX `geosite/google` | mrs | 替代 google、youtube 等关键词规则 |
 | Telegram | MetaCubeX `geoip/telegram` | mrs | 替代手写的 Telegram IP 段 |
@@ -131,6 +133,7 @@ ProxyClash/
 | 个人差异 | 自己仓库 `rules/*.yaml` | yaml（classical） | 自己维护 |
 
 > 注意：MetaCubeX 的具体文件名以 [meta 分支](https://github.com/MetaCubeX/meta-rules-dat/tree/meta) 中实际存在的为准。
+> 2026-12-18 已核对：上表 7 个 `.mrs` 文件都存在。每个文件旁边还有同名的 `.list`（纯文本），想查某个域名在不在规则集里，看 `.list` 最方便。
 
 可选的其他社区来源（用来补充冷门服务）：
 
@@ -156,79 +159,71 @@ payload:
 
 ### 3.4 主配置模板（config.template.yaml）
 
+以仓库中的 [`config.template.yaml`](config.template.yaml) 为准。DNS 部分沿用原配置，只把 `geosite:` 改成 `rule-set:`（见 6.3）；`proxies:` 是 NODES 占位段。策略组、规则集和规则如下：
+
 ```yaml
-ipv6: false
-allow-lan: false
-mode: rule
-log-level: silent
-unified-delay: true
-external-controller: 127.0.0.1:9000
-secret: ""
-
-# DNS 部分沿用现有配置，此处省略
-# 建议：把 nameserver-policy、fake-ip-filter 中的 geosite: 写法改成 rule-set:（见第 6.3 节）
-
-proxies:
-  # 节点信息只放在本地，不进仓库
-  - name: "Tokyo-VLESS"
-    type: vless
-    server: <填写>
-    # ...
-
 proxy-groups:
   - name: Proxy
     type: select
-    proxies: [Tokyo-VLESS]
+    proxies:
+      - Tokyo-VLESS
+  # AI 服务（ChatGPT、Claude、Gemini 等）：可以单独换节点
   - name: AI
     type: select
     proxies: [Proxy, DIRECT]
+  # 券商、银行：默认走代理，和迁移前一致（原配置中这些域名大多落到 MATCH,Proxy）
+  # 券商和银行会检查登录 IP，选定后尽量不要来回切换（见 PLAN 3.6）
   - name: Broker
     type: select
-    proxies: [DIRECT, Proxy]
+    proxies: [Proxy, DIRECT]
   - name: Bank
     type: select
-    proxies: [DIRECT, Proxy]
+    proxies: [Proxy, DIRECT]
 
 # 锚点：mihomo 会忽略不认识的顶层字段
-# 省略 path 时，mihomo 会用 URL 的 MD5 作为本地文件名
+# 省略 path 时，mihomo 用 URL 的 MD5 作为本地缓存文件名
+# 规则文件都通过 Proxy 下载：国内直连 GitHub、jsDelivr 不稳定
 p:
   domain: &domain {type: http, interval: 86400, behavior: domain,    format: mrs,  proxy: Proxy}
   ip:     &ip     {type: http, interval: 86400, behavior: ipcidr,    format: mrs,  proxy: Proxy}
   class:  &class  {type: http, interval: 86400, behavior: classical, format: yaml, proxy: Proxy}
 
 rule-providers:
-  # —— 社区规则（MetaCubeX meta 分支）——
+  # —— 社区规则（MetaCubeX/meta-rules-dat 的 meta 分支，每天自动更新）——
   private:     {<<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs"}
+  private_ip:  {<<: *ip,     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs"}
   ai:          {<<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs"}
   google:      {<<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs"}
   telegram_ip: {<<: *ip,     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs"}
   cn:          {<<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"}
   cn_ip:       {<<: *ip,     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"}
 
-  # —— 券商、银行（vendor 复制自 forecho）——
+  # —— 券商、银行（vendor/ 原样复制自 forecho/broker-rules）——
   Broker:      {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/vendor/forecho/Broker.yaml"}
   Bank:        {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/vendor/forecho/Bank.yaml"}
 
-  # —— 自己的规则 ——
-  my_override: {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/override.yaml"}
+  # —— 自己的规则（clash/rules/）——
   my_reject:   {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/reject.yaml"}
-  my_proxy:    {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/proxy.yaml"}
+  my_override: {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/override.yaml"}
   my_direct:   {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/direct.yaml"}
+  my_proxy:    {<<: *class,  url: "https://cdn.jsdelivr.net/gh/fanww2026/ProxyClash@main/clash/rules/proxy.yaml"}
 
+# 从上往下匹配，第一条命中就生效（顺序原则见 PLAN 3.5）
 rules:
   - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT   # 拒绝 QUIC，让浏览器回落到 TCP
   - RULE-SET,private,DIRECT
+  - RULE-SET,private_ip,DIRECT,no-resolve
   - RULE-SET,my_reject,REJECT
-  - RULE-SET,my_override,Proxy                   # 个人例外，优先级最高
-  - RULE-SET,my_direct,DIRECT
-  - RULE-SET,my_proxy,Proxy
+  - RULE-SET,my_override,Proxy                   # 个人例外，排在所有上游、社区规则之前
   - RULE-SET,Broker,Broker
   - RULE-SET,Bank,Bank
+  - RULE-SET,my_direct,DIRECT
+  - RULE-SET,my_proxy,Proxy
   - RULE-SET,ai,AI
   - RULE-SET,google,Proxy
   - RULE-SET,telegram_ip,Proxy,no-resolve
   - RULE-SET,cn,DIRECT
-  - RULE-SET,cn_ip,DIRECT
+  - RULE-SET,cn_ip,DIRECT                        # 故意不加 no-resolve：兜住 geosite 没收录的国内网站
   - MATCH,Proxy
 ```
 
@@ -241,7 +236,7 @@ rules:
 1. 拒绝类（QUIC、广告）放最前。
 2. 局域网、私有地址直连。
 3. **个人例外（override）** 放在所有社区或上游规则之前，才能覆盖它们。
-4. 具体服务（券商、银行、AI、Google、Telegram）放在宽泛规则之前。
+4. 具体服务（券商、银行、AI、Google、Telegram）放在宽泛规则之前。券商、银行还排在个人的 `my_direct`、`my_proxy` 前面：这两个文件里是 `apple.com`、`microsoft.com` 这类整域名规则，放在前面可能把券商、银行用到的域名提前分走；券商、银行规则要调整，统一用 override。
 5. 宽泛规则（`cn`、`cn_ip`）靠后。
 6. `MATCH` 兜底放最后。
 
@@ -250,6 +245,8 @@ rules:
 ### 3.6 策略组设计
 
 - 按服务拆分 select 组（Proxy、AI、Broker、Bank 等），每组可以单独切换。
+- **Broker、Bank 默认走代理（`[Proxy, DIRECT]`）**：迁移前这些域名大多没有专门规则，落到 `MATCH,Proxy` 走代理。默认值保持不变，账户看到的登录 IP 就和以前一样。select 组会记住手动选择，只在第一次加载时用默认值。
+  - 例外：雪盈（snowball）、华盛通（hstong）、尊嘉（zr66）、各家的 `.cn` 域名、Broker 里的国内 IP 段，迁移前命中 geosite/cn、`.cn`、GEOIP,CN 是**直连**的，现在随 Broker 组走代理。如果在用这几家，先确认能正常登录；需要直连时把 Broker 组切成 DIRECT，或者在 override 旁边加一个直连的例外文件。
 - **券商、银行要特别注意风控**：
   - 很多券商和银行会检查登录 IP，可能把机房 IP（比如 AWS 东京）标为高风险。IP 来回切换也可能触发二次验证甚至冻结账户。
   - 国内银行基本都应直连。
@@ -257,31 +254,23 @@ rules:
 
 ### 3.7 上游同步脚本
 
+脚本：[`scripts/update-vendor.sh`](scripts/update-vendor.sh)。
+
 ```bash
-#!/usr/bin/env bash
-# clash/scripts/update-vendor.sh（在仓库根目录运行）
-set -euo pipefail
-
-base=https://raw.githubusercontent.com/forecho/broker-rules/main/rule/Clash
-dest=clash/vendor/forecho
-
-for f in Broker Bank; do
-  curl -fsSL "$base/$f.yaml" -o "$dest/$f.yaml"
-done
-
-echo "同步日期：$(date +%F)" > "$dest/SOURCE.md"
-echo "来源：https://github.com/forecho/broker-rules/tree/main/rule/Clash" >> "$dest/SOURCE.md"
-
-git diff --stat "$dest"
+bash clash/scripts/update-vendor.sh
 ```
 
-流程：运行脚本，看一下 diff，确认后 commit 并 push。
+- 先把 Broker、Bank 都下载到临时目录，检查有 `payload:` 且规则数不为 0，全部通过才覆盖。下载失败不会把现有文件清空。
+- 上游没有变化时什么都不改（`SOURCE.md` 的日期也不动），避免无意义的提交。
+- 有变化时重写 `vendor/forecho/SOURCE.md`：来源、同步日期、上游文件头里的 `UPDATED` 日期和规则数。
+
+流程：运行脚本，看一下 `git diff`，确认后 commit 并 push。push 后 jsDelivr 有缓存，见第 5 节。
 
 ---
 
 ## 4. 现有配置迁移清单
 
-迁移时需要处理的问题（基于当前 641 条规则的检查结果；行号指 `clash/legacy/aws.yaml`）：
+迁移时需要处理的问题（基于当前 641 条规则的检查结果；行号指 `clash/legacy/aws.yaml`）。4.1–4.3 都已在迁移中处理，结果见 4.5。
 
 ### 4.1 冲突（必须处理）
 
@@ -315,6 +304,45 @@ git diff --stat "$dest"
 2. 社区规则没覆盖、或者你的分流意图和社区不同的，**保留到 `rules/` 下对应文件**。
 3. 关键词类规则（广告拦截的 DOMAIN-KEYWORD）放进 `rules/reject.yaml`。
 4. 迁移后，先在桌面端测试一段时间，确认常用网站和 App 分流正确，再同步到手机。
+
+### 4.5 迁移结果（2026-12-18）
+
+**方法**：写了一个离线模拟脚本，把原配置的 641 条规则和新配置（社区规则用 MetaCubeX 的 `.list` 文本版、vendor、`rules/`）都按“从上往下、第一条命中”跑一遍，测试约 3500 个域名和 IP（原配置和 vendor 里出现的所有域名、它们的 `www.` 和任意子域，以及 geosite 中含各关键词的域名）。逐条尝试删除个人规则，**删掉后所有测试域名的出口都不变，才删**。最后用 mihomo v1.19.35 实际加载渲染后的配置（`mihomo -t` 通过，13 个 provider 全部加载），抽查 24 个域名和 IP 的命中规则，都符合预期。
+
+**数量**：
+
+| 文件 | 条数 | 内容 |
+|---|---|---|
+| `rules/reject.yaml` | 22 | 原第 77–98 行，原样保留 |
+| `rules/override.yaml` | 9 | Apple 子域例外（ocsp、App Store、Siri、地图、iCloud 专用代理等） |
+| `rules/direct.yaml` | 22 | Apple、Microsoft 整体直连，Akamai、Steam 下载等 geosite/cn 没收录的 |
+| `rules/proxy.yaml` | 8 | geosite/cn 收录、但原配置走代理的：LinkedIn `.cn`、`gfx.ms`/`sfx.ms`（geosite/cn 收录了整个 `.ms` 顶级域）、bjango、sony、dytt8 |
+| 合计 | **61** | 原 641 条 |
+
+**删掉的规则为什么不影响分流**：
+
+- 大部分代理规则（Twitter、Dropbox、Twitch、Instagram 和 200 多个零散网站）不在 geosite/cn 里，删掉后落到 `MATCH,Proxy`，结果一样。
+- 大部分直连规则（国内网站）已经在 geosite/cn 里。
+- Google、YouTube、Gmail 等由 `google` 规则集接管，Telegram IP 由 `telegram_ip` 接管，私有地址由 `private`、`private_ip` 接管。
+- Twitter、Twitch 的 IP 段都不在 geoip/cn 里，删掉后同样走 `MATCH,Proxy`。
+
+**4.1–4.3 的处理**：
+
+- `licdn.com` 冲突：按实际生效的结果（第 213 行，走代理）处理。第 595 行的 DIRECT 本来就不会命中，删除；`licdn.com` 不在 geosite/cn，靠 `MATCH,Proxy` 走代理，不需要单独写。
+- 4.2 的重复项全部合并（实际上它们都被社区规则覆盖，一条也没有留下）。
+- `smartdnsProxy.com`：不在任何列表中，落到 `MATCH,Proxy`，和原来一样，删除。
+- 苹果规则：例外放进 `override.yaml`，整体直连放进 `direct.yaml`，顺序由 `my_override` 排在 `my_direct` 前面来保证。
+- `DOMAIN-SUFFIX,cn,DIRECT` 删除：geosite/cn 里本来就有 `+.cn`，而且放在券商规则后面，不会再把 `futu.cn` 这类券商域名提前分走（3.5 提到的问题）。
+
+**有意改变的分流**（模拟中出现差异、确认后接受的）：
+
+1. **删掉了所有代理、直连类的 DOMAIN-KEYWORD**（google、youtube、gmail、facebook、github、amazon、baidu、officecdn 等 26 条）。这些服务都已经被规则集或 `MATCH,Proxy` 覆盖，关键词剩下的作用只有误伤：
+   - 原来误走代理、现在按 geosite/cn 直连：`suningmail.com`、`qingmail.com`（含 gmail）、`kkgithub.com`、`hellogithub.com`、`githubim.com`、`githubshare.com`（含 github）、`rcolab.com`（含 colab）、`youtube-dubbing.com`、`tb-whatsapp.com`、`facebook.wang`、`facebookol.com`、`facebooksx.com`、`images-amazon.com`、`aftersale-amazon.com`、`awsamazonlab.com`、`awsonamazon.com`、`amazonlumberyard.wang`。
+   - 原来直连、现在走代理：`baidu.jp`、`2019baidu.xyz`、`officecdn.com`（Office 真正的下载域名 `officecdn.microsoft.com` 和 `*.akamaized.net` 仍然直连）。
+   - 拦截类关键词（reject.yaml）全部保留。
+2. **券商、银行域名进入 Broker、Bank 组**（默认走代理，见 3.6）：其中 `crashlytics.com`、`app-measurement.com`、`appsflyersdk.com`、`api.mixpanel.com`、`tradingview.com` 等通用的统计、行情域名也被上游放在这两组里，切换 Broker、Bank 组会一起影响它们。
+
+> 模拟只覆盖“按域名匹配”这一层。原配置和新配置末尾都有按 IP 判断国内（`GEOIP,CN` / `cn_ip`），这一层两边一样，没有模拟。
 
 ---
 
@@ -372,9 +400,9 @@ iOS 对 VPN 扩展的内存限制比较紧，超过上限扩展会被系统直�
 | `dns.fake-ip-filter` | `"geosite:private"` | `"rule-set:private"` |
 | `rules` | `GEOSITE,cn,DIRECT` | `RULE-SET,cn,DIRECT`（模板中已改） |
 
-全部改完后，整个配置就不再依赖 geosite.dat。
+全部改完后，整个配置就不再依赖 geosite.dat。（2026-12-18：模板中三处都已改完。）
 
-> 改之前请确认手机客户端的 mihomo 内核版本支持 `nameserver-policy` 和 `fake-ip-filter` 中的 `rule-set:` 写法。如果不支持，保留 geosite 写法也能用，只是内存占用会高一些。
+> mihomo v1.19.35 已验证支持 `nameserver-policy` 和 `fake-ip-filter` 中的 `rule-set:` 写法（`mihomo -t` 通过）。手机客户端的内核如果比较旧、加载配置时报错，把这两处改回 `geosite:` 写法也能用，只是内存占用会高一些（模板注释里有原写法）。
 
 ### 6.4 汇总
 
@@ -390,14 +418,18 @@ iOS 对 VPN 扩展的内存限制比较紧，超过上限扩展会被系统直�
 ## 7. 实施步骤
 
 - [x] 仓库按 3.1 建好目录（放在 `ProxyClash/clash/`，不另建仓库）
-- [ ] 写好 `scripts/update-vendor.sh`，运行一次，拉取 Broker、Bank
-- [ ] 按第 4 节整理现有规则，拆分到 `rules/` 下各文件
+- [x] 写好 `scripts/update-vendor.sh`，运行一次，拉取 Broker、Bank（2026-12-18，上游版本 2026-12-14）
+- [x] 按第 4 节整理现有规则，拆分到 `rules/` 下各文件（641 → 61 条，见 4.5）
 - [x] 写 `config.template.yaml`（暂为原配置去掉节点信息）和 `render-config.sh`
-- [ ] 迁移后把 `config.template.yaml` 改成 3.4 的 rule-providers 写法（保留 NODES 标记）
-- [ ] 核对 MetaCubeX meta 分支中的实际文件名
-- [ ] 按 6.3 把 DNS 配置中的 `geosite:` 改成 `rule-set:`（先确认客户端内核版本支持）
+- [x] 迁移后把 `config.template.yaml` 改成 3.4 的 rule-providers 写法（保留 NODES 标记）
+- [x] 核对 MetaCubeX meta 分支中的实际文件名
+- [x] 按 6.3 把 DNS 配置中的 `geosite:` 改成 `rule-set:`（mihomo v1.19.35 验证通过；旧内核不支持时改回）
 - [ ] 桌面端加载新配置测试：查看 provider 状态，检查常用网站、App、券商、银行的分流
+  - 重新运行 `bash clash/scripts/render-config.sh` 生成新配置
+  - 在面板的“规则集”页确认 13 个 provider 都下载成功、条数不为 0
+  - 重点检查：Apple（App Store、iCloud）、Microsoft 更新、券商和银行 App 的登录（Broker、Bank 默认走代理）
 - [ ] 手机端同步配置，确认客户端能正常拉取 rule-providers
+- [ ] 两端都没有问题后，删除 `legacy/aws.yaml`（4.5 和第 4 节的行号都指向它，删除后以 git 历史为准）
 - [ ] 以后定期运行 `update-vendor.sh` 同步券商、银行规则
 
 ---

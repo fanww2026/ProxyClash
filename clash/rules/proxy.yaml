@@ -1,0 +1,17 @@
+# 个人代理 → 主配置中 RULE-SET,my_proxy,Proxy
+# 不在 geosite/cn、geoip/cn 里的域名，最后的 MATCH,Proxy 本来就会走代理，不用写在这里。
+# 这里只放“社区规则会判成国内直连，但我想走代理”的。只写匹配条件，不写策略。
+payload:
+  # —— LinkedIn 的国内域名（.cn 会被 geosite/cn 直连）——
+  - DOMAIN-SUFFIX,linkedin.cn
+  - DOMAIN-SUFFIX,licdn.cn
+  - DOMAIN,licdn.cn.cdn20.com
+
+  # —— Microsoft 静态资源（geosite/cn 收录了整个 .ms 顶级域）——
+  - DOMAIN-SUFFIX,gfx.ms
+  - DOMAIN-SUFFIX,sfx.ms
+
+  # —— 其他：geosite/cn 收录、但原配置走代理 ——
+  - DOMAIN-SUFFIX,bjango.com              # iStat Menus 等 Mac 软件
+  - DOMAIN-SUFFIX,sony.com
+  - DOMAIN-SUFFIX,dytt8.net

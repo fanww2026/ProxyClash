@@ -1,0 +1,15 @@
+# 个人例外 → 主配置中 RULE-SET,my_override,Proxy，排在券商、银行、个人直连/代理和所有社区规则之前
+# 用途：某个域名被后面的规则（包括 vendor/ 上游规则）分到了不想要的出口，在这里改成走代理。
+# 只写匹配条件，不写策略。
+payload:
+  # —— Apple：direct.yaml 把 apple.com 整体直连，下面这些子域例外，走代理 ——
+  # （原配置第 99–115 行“先例外、后整体”的写法，顺序靠 my_override 排在 my_direct 前面来保证）
+  - DOMAIN,ocsp.apple.com                 # 证书吊销检查
+  - DOMAIN-SUFFIX,apps.apple.com          # App Store 网页
+  - DOMAIN,itunes.apple.com
+  - DOMAIN-SUFFIX,blobstore.apple.com
+  - DOMAIN-SUFFIX,smoot.apple.com         # Spotlight / Safari 建议
+  - DOMAIN,guzzoni.apple.com              # Siri
+  - DOMAIN,gspe1-ssl.ls.apple.com         # 地图
+  - DOMAIN,x-ssl.ls.apple.com
+  - DOMAIN,apple-relay.apple.com          # iCloud 专用代理（Private Relay）

@@ -1,0 +1,33 @@
+# 个人直连 → 主配置中 RULE-SET,my_direct,DIRECT
+# 只放社区规则（geosite/cn、geoip/cn）没有覆盖、但需要直连的。只写匹配条件，不写策略。
+# 新增前先确认 geosite/cn 里没有：https://github.com/MetaCubeX/meta-rules-dat/blob/meta/geo/geosite/cn.list
+payload:
+  # —— Apple：整体直连（例外的子域见 override.yaml）——
+  - DOMAIN-SUFFIX,apple.com
+  - DOMAIN-SUFFIX,icloud.com
+  - DOMAIN-SUFFIX,icloud-content.com
+  - DOMAIN-SUFFIX,apple-cloudkit.com
+  - DOMAIN-SUFFIX,cdn-apple.com
+  - DOMAIN-SUFFIX,akadns.net
+  - IP-CIDR,17.0.0.0/8,no-resolve         # Apple 自有地址段
+
+  # —— Microsoft：系统更新、Office 直连 ——
+  - DOMAIN-SUFFIX,microsoft.com
+  - DOMAIN-SUFFIX,microsoftonline.com
+  - DOMAIN-SUFFIX,office.com
+  - DOMAIN-SUFFIX,office365.com
+  - DOMAIN-SUFFIX,windows.com
+  - DOMAIN-SUFFIX,msedge.net
+
+  # —— CDN、下载 ——
+  - DOMAIN-SUFFIX,akamaized.net
+  - DOMAIN-SUFFIX,steamcontent.com        # Steam 游戏下载
+  - DOMAIN-SUFFIX,speedtest.net
+
+  # —— 其他：不在 geosite/cn 中的国内或常用服务 ——
+  - DOMAIN-SUFFIX,cnbeta.com
+  - DOMAIN-SUFFIX,cnbetacdn.com
+  - DOMAIN-SUFFIX,easou.com
+  - DOMAIN-SUFFIX,mob.com                 # MobTech SDK
+  - DOMAIN-SUFFIX,snssdk.com              # 字节跳动 App 接口
+  - DOMAIN-SUFFIX,zoho.com

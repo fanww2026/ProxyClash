@@ -1,0 +1,28 @@
+# 个人补充的拦截规则 → 主配置中 RULE-SET,my_reject,REJECT
+# 只写匹配条件，不写策略。迁移自 legacy/aws.yaml 第 77–98 行，原样保留。
+# 关键词规则（DOMAIN-KEYWORD）会匹配域名中任意位置，新增时注意别误伤正常网站。
+payload:
+  # 广告、统计 SDK
+  - DOMAIN-KEYWORD,admarvel
+  - DOMAIN-KEYWORD,admaster
+  - DOMAIN-KEYWORD,adsage
+  - DOMAIN-KEYWORD,adsmogo
+  - DOMAIN-KEYWORD,adsrvmedia
+  - DOMAIN-KEYWORD,adwords
+  - DOMAIN-KEYWORD,adservice
+  - DOMAIN-KEYWORD,domob
+  - DOMAIN-KEYWORD,duomeng
+  - DOMAIN-KEYWORD,dwtrack
+  - DOMAIN-KEYWORD,guanggao
+  - DOMAIN-KEYWORD,lianmeng
+  - DOMAIN-SUFFIX,mmstat.com
+  - DOMAIN-KEYWORD,omgmta
+  - DOMAIN-KEYWORD,partnerad
+  - DOMAIN-KEYWORD,pingfore
+  - DOMAIN-KEYWORD,supersonicads
+  - DOMAIN-KEYWORD,uedas
+  - DOMAIN-KEYWORD,umeng
+  - DOMAIN-KEYWORD,wlmonitor
+  - DOMAIN-KEYWORD,zjtoolbar
+  # 只拦 Crashlytics 的统计上报，crashlytics.com 其余子域不拦
+  - DOMAIN,e.crashlytics.com
